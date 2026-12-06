@@ -272,7 +272,9 @@ setInterval(() => {
 async function hostGame() {
   if (!lobby) return;
   const code = String(Math.floor(1000 + Math.random() * 9000));
-  try { room = await lobby.join("g" + code); } catch (e) { err = "Не удалось создать комнату"; draw(true); return; }
+  err = "Подключаемся к серверу…"; draw(true);
+  try { room = await lobby.join("g" + code); } catch (e) { err = "Не удалось создать комнату. Проверьте интернет/ссылку и попробуйте ещё раз. (" + (e && e.message || "ошибка") + ")"; draw(true); return; }
+  err = "";
   role = "h"; S = { phase: "lobby", code, qi: 0, total: 0 };
   room.presence({ r: "h" });
   room.on("ans", onAns);
@@ -349,7 +351,7 @@ async function joinGame() {
   const code = $("code").value.trim(), n = $("nick").value.trim();
   if (!lobby) return; if (!/^\d{4}$/.test(code) || !n) { err = "Введите код (4 цифры) и имя"; draw(true); return; }
   err = "Подключаемся…"; draw(true);
-  try { room = await lobby.join("g" + code); } catch (e) { err = "Не удалось подключиться к серверу. Проверьте ссылку."; draw(true); return; }
+  try { room = await lobby.join("g" + code); } catch (e) { err = "Не удалось подключиться к серверу. Проверьте ссылку/интернет и попробуйте ещё раз. (" + (e && e.message || "ошибка") + ")"; draw(true); return; }
   myName = n; let got = false;
   room.on("st", m => {
     if (role === "h") return; got = true; S = m.data; dl = Date.now() + (S.left || 0) * 1000;
@@ -360,7 +362,7 @@ async function joinGame() {
   if (names().includes(n)) { err = "Такое имя уже занято"; await room.leave(); room = null; draw(true); return; }
   role = "p"; room.presence({ r: "p", n });
   // ждём сигнал от ведущего (ведущий рассылает состояние каждую секунду)
-  for (let i = 0; i < 15 && !got; i++) await sleep(500);
+  for (let i = 0; i < 20 && !got; i++) await sleep(500);
   if (!got) { err = "Игра с таким кодом не найдена. Проверьте код и что ведущий создал игру по ЭТОЙ же ссылке."; role = null; await room.leave(); room = null; draw(true); }
 }
 function answer(i) {
