@@ -377,7 +377,7 @@ function connect(code) {
     const handlers = {}, peerCbs = []; let peers = [];
     const es = new EventSource(`/events?room=${code}&id=${id}&tok=${tok}`);
     let opened = false;
-    const timer = setTimeout(() => { if (!opened) { es.close(); reject(new Error("timeout")); } }, 8000);
+    const timer = setTimeout(() => { if (!opened) { es.close(); reject(new Error("timeout")); } }, 15000);
     es.onopen = () => {
       if (opened) return;
       opened = true; clearTimeout(timer);
