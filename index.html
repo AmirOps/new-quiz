@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Семейная викторина</title>
+<style>
+:root{--bg:#46178f;--card:#fff;--text:#222;--muted:#ddd;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#2a0e57;--card:#2e2e3a;--text:#f2f2f2;--muted:#444}}
+:root[data-theme="dark"]{--bg:#2a0e57;--card:#2e2e3a;--text:#f2f2f2;--muted:#444}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--bg);color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{padding:16px;max-width:820px;margin:0 auto}
+h1{text-align:center;font-size:1.9rem;margin:8px 0 16px}
+.card{background:var(--card);color:var(--text);border-radius:14px;padding:16px;margin-bottom:14px}
+input{width:100%;padding:12px;font-size:1.1rem;border-radius:8px;border:2px solid var(--muted);background:transparent;color:var(--text);margin-top:8px}
+button{font:inherit;cursor:pointer;border:0;border-radius:10px;padding:14px 16px;font-weight:700}
+.main{background:#26890c;color:#fff;width:100%;font-size:1.1rem;margin-top:8px}
+.sec{background:var(--muted);color:var(--text);width:100%;margin-top:8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chip{background:#1368ce;color:#fff;border-radius:20px;padding:6px 12px}
+.topics{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.topic{background:var(--muted);color:var(--text);text-align:left}
+.topic.on{background:#ffa602;color:#000}
+.code{font-size:3.2rem;letter-spacing:.3rem;text-align:center;font-weight:800}
+.bar{display:flex;justify-content:space-between;font-weight:700;margin-bottom:8px}
+.timer{height:10px;background:rgba(255,255,255,.3);border-radius:5px;overflow:hidden;margin-bottom:12px}
+.timer i{display:block;height:100%;background:#ffa602;width:100%}
+.q{font-size:1.5rem;text-align:center;font-weight:700;padding:28px 12px}
+.ans{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.a{color:#fff;font-size:1.05rem;min-height:96px;text-align:left}
+.a0{background:#e21b3c}.a1{background:#1368ce}.a2{background:#d89e00}.a3{background:#26890c}
+.a.ok{outline:5px solid #fff}.a.bad{opacity:.35}.a.me{outline:5px solid #000}
+.msg{text-align:center;font-size:1.3rem;margin:14px 0}
+.big{font-size:2.4rem;text-align:center;font-weight:800;margin:20px 0}
+.lb div{display:flex;justify-content:space-between;padding:9px 4px;border-bottom:1px solid var(--muted)}
+.pod{display:flex;align-items:flex-end;justify-content:center;gap:10px;height:300px;margin:20px 0}
+.col{flex:1;max-width:200px;text-align:center;opacity:0;transform:translateY(40px);transition:all .8s}
+.col.show{opacity:1;transform:none}
+.col b{display:block;margin-bottom:6px;word-break:break-word}
+.col div{border-radius:10px 10px 0 0;padding-top:10px;font-size:2.2rem}
+.c1 div{height:200px;background:#ffa602}.c2 div{height:140px;background:#9aa0a6}.c3 div{height:90px;background:#b5651d}
+.small{font-size:.9rem;opacity:.85;text-align:center}
+</style>
+</head>
+<body>
+<h1>🎉 Семейная викторина</h1>
+<div id="app"></div>
+<script>
+const TOPICS = {
+  "🎄 Новый год в России": [
+    ["Какой царь указом 1699 года перенёс встречу Нового года на 1 января?","Пётр I","Иван Грозный","Екатерина II","Николай II"],
+    ["Где находится официальная резиденция Деда Мороза?","Великий Устюг","Кострома","Валдай","Мурманск"],
+    ["Какой город считается родиной Снегурочки?","Кострома","Ярославль","Суздаль","Вологда"],
+    ["В каком году вышла «Ирония судьбы, или С лёгким паром!»?","1975","1971","1979","1982"],
+    ["Кто написал музыку к балету «Щелкунчик»?","Чайковский","Прокофьев","Глинка","Рахманинов"],
+    ["Какая страна подарила миру обычай наряжать ёлку?","Германия","Англия","Швеция","США"],
+    ["Сколько ударов делают куранты Спасской башни в новогоднюю полночь?","12","10","24","6"],
+    ["Кто сыграл Надю в «Иронии судьбы»?","Барбара Брыльска","Людмила Гурченко","Алла Пугачёва","Лариса Голубкина"],
+    ["Кто написал стихотворение «В лесу родилась ёлочка»?","Раиса Кудашева","Агния Барто","Самуил Маршак","Корней Чуковский"],
+    ["Какой праздник отмечают в ночь с 13 на 14 января?","Старый Новый год","Крещение","Рождество","Сретение"]
+  ],
+  "🎅 Традиции мира": [
+    ["Сколько виноградин едят в Испании под бой часов в новогоднюю ночь?","12","7","10","24"],
+    ["В какой стране в храмах бьют в колокол 108 раз в конце года?","Япония","Китай","Корея","Таиланд"],
+    ["Как зовут добрую ведьму, приносящую подарки детям в Италии?","Бефана","Лючия","Мамма Роза","Фата"],
+    ["Сколько «йольских парней» приходят к детям в Исландии?","13","12","9","7"],
+    ["Как зовут Деда Мороза в Финляндии?","Йоулупукки","Ниссе","Пер-Ноэль","Сантон"],
+    ["Как называется Новый год по лунному календарю во Вьетнаме?","Тэт","Холи","Навруз","Сеолаль"],
+    ["Как называется шотландский Новый год?","Хогманай","Бернс-найт","Бельтайн","Хэллоуин"],
+    ["В каком городе в Новый год опускают знаменитый шар на Таймс-сквер?","Нью-Йорк","Лос-Анджелес","Чикаго","Лас-Вегас"],
+    ["Какой цвет считается счастливым в китайский Новый год?","Красный","Синий","Белый","Чёрный"],
+    ["Как зовут Деда Мороза во Франции?","Пер-Ноэль","Йоулупукки","Ниссе","Сантон"]
+  ],
+  "❄️ Зима и наука": [
+    ["Сколько лучей у снежинки?","6","4","8","5"],
+    ["Какой газ в основном даёт зелёное свечение полярного сияния?","Кислород","Азот","Неон","Гелий"],
+    ["Какая самая низкая температура зафиксирована на Земле?","−89,2 °C","−71 °C","−60 °C","−100 °C"],
+    ["Почему снег выглядит белым?","Рассеивает весь спектр света","Содержит белый пигмент","Поглощает синий цвет","Состоит из соли"],
+    ["Какое из животных НЕ впадает в зимнюю спячку?","Волк","Ёж","Суслик","Сурок"],
+    ["Какая звезда самая яркая на ночном небе?","Сириус","Полярная","Вега","Бетельгейзе"],
+    ["Почему зимой в Северном полушарии холоднее?","Из-за наклона земной оси","Земля дальше от Солнца","Солнце светит слабее","Луна закрывает Солнце"],
+    ["Какое животное зимой меняет бурую шерсть на белую?","Заяц-беляк","Лиса","Волк","Кабан"],
+    ["В каком месяце в Северном полушарии самый короткий день?","Декабрь","Январь","Февраль","Ноябрь"],
+    ["Где находится самый большой ледяной покров на Земле?","Антарктида","Гренландия","Арктика","Гималаи"]
+  ],
+  "🎬 Новогодние фильмы": [
+    ["Где живёт Кевин в фильме «Один дома»?","Чикаго","Бостон","Нью-Йорк","Денвер"],
+    ["Кто сыграл Гринча в фильме 2000 года?","Джим Керри","Эдди Мёрфи","Робин Уильямс","Мартин Шорт"],
+    ["Кто режиссёр «Иронии судьбы»?","Эльдар Рязанов","Леонид Гайдай","Георгий Данелия","Марк Захаров"],
+    ["В какой город по ошибке попал Женя Лукашин?","Ленинград","Новосибирск","Киев","Минск"],
+    ["Кто сыграл эльфа в фильме «Эльф» (2003)?","Уилл Феррелл","Адам Сэндлер","Бен Стиллер","Стив Карелл"],
+    ["Кто снял «Полярный экспресс» (2004)?","Роберт Земекис","Стивен Спилберг","Тим Бёртон","Кристофер Нолан"],
+    ["Как зовут оленя с красным носом?","Рудольф","Дашер","Блитцен","Комет"],
+    ["Кто главный герой «Рождественской песни» Диккенса?","Эбенезер Скрудж","Оливер Твист","Дэвид Копперфильд","Мистер Пиквик"],
+    ["Какой мультфильм рассказывает о Джеке Скеллингтоне и Хэллоуин-Тауне?","Кошмар перед Рождеством","Труп невесты","Коралина","Франкенвини"],
+    ["Какой фильм с Брюсом Уиллисом происходит в Рождество в небоскрёбе Накатоми?","Крепкий орешек","Пятый элемент","Армагеддон","Двенадцать обезьян"]
+  ],
+  "🌍 География": [
+    ["Столица Канады?","Оттава","Торонто","Монреаль","Ванкувер"],
+    ["Какой пролив разделяет Азию и Северную Америку?","Берингов","Магелланов","Гибралтарский","Босфор"],
+    ["Столица Турции?","Анкара","Стамбул","Измир","Анталья"],
+    ["Самая высокая вершина Африки?","Килиманджаро","Кения","Эльбрус","Монблан"],
+    ["Через сколько стран протекает Дунай?","10","6","4","14"],
+    ["Самая большая неполярная пустыня мира?","Сахара","Гоби","Калахари","Аравийская"],
+    ["Столица Бразилии?","Бразилиа","Рио-де-Жанейро","Сан-Паулу","Сальвадор"],
+    ["Какая страна имеет самую длинную береговую линию?","Канада","Россия","Австралия","Индонезия"],
+    ["Какой город расположен сразу на двух континентах?","Стамбул","Каир","Афины","Москва"],
+    ["Какая река протекает через Париж?","Сена","Луара","Рейн","Темза"]
+  ],
+  "🔬 Наука": [
+    ["Какой элемент имеет символ Au?","Золото","Серебро","Алюминий","Аргон"],
+    ["Сколько хромосом у человека?","46","23","48","44"],
+    ["Какая звёздная система ближайшая к Солнцу?","Альфа Центавра","Сириус","Бетельгейзе","Вега"],
+    ["Чей закон описывается формулой F = ma?","Ньютона","Ома","Кеплера","Паскаля"],
+    ["Какой орган вырабатывает инсулин?","Поджелудочная железа","Печень","Почки","Селезёнка"],
+    ["Чему равен pH чистой воды?","7","1","10","14"],
+    ["Какой химический элемент самый лёгкий?","Водород","Гелий","Литий","Кислород"],
+    ["Как называется наука о грибах?","Микология","Бриология","Орнитология","Энтомология"],
+    ["Какая группа крови считается универсальным донором?","I (0), резус-отрицательная","AB (IV)","II (A)","III (B)"],
+    ["В чём измеряют частоту?","В герцах","В ваттах","В вольтах","В ньютонах"]
+  ],
+  "🐾 Животные": [
+    ["Сколько сердец у осьминога?","3","1","2","8"],
+    ["Какое млекопитающее умеет по-настоящему летать?","Летучая мышь","Белка-летяга","Сумчатый летяга","Шерстокрыл"],
+    ["Сколько камер в желудке коровы?","4","2","3","1"],
+    ["Какая птица умеет летать назад?","Колибри","Орёл","Ласточка","Сокол"],
+    ["Самый крупный наземный хищник?","Белый медведь","Бурый медведь","Тигр","Лев"],
+    ["У какого наземного животного самая долгая беременность?","Слон","Носорог","Жираф","Бегемот"],
+    ["Какого цвета кровь у осьминога?","Голубая","Красная","Зелёная","Жёлтая"],
+    ["Сколько горбов у дромедара?","1","2","3","0"],
+    ["Какое млекопитающее откладывает яйца?","Утконос","Ленивец","Броненосец","Кенгуру"],
+    ["Сколько ног у насекомых?","6","8","4","10"]
+  ],
+  "🎬 Кино и мультики": [
+    ["Кто режиссёр фильма «Начало» (Inception)?","Кристофер Нолан","Дэвид Финчер","Ридли Скотт","Дени Вильнёв"],
+    ["Какой фильм Миядзаки получил «Оскар» за лучшую анимацию?","Унесённые призраками","Принцесса Мононокэ","Мой сосед Тоторо","Ходячий замок"],
+    ["В каком году вышел первый «Шрек»?","2001","1999","2003","2004"],
+    ["Кто снял «Крёстного отца»?","Фрэнсис Форд Коппола","Мартин Скорсезе","Квентин Тарантино","Стэнли Кубрик"],
+    ["Кто озвучил Карлсона в советском мультфильме?","Василий Ливанов","Евгений Леонов","Юрий Никулин","Армен Джигарханян"],
+    ["Какой мультфильм Pixar 2015 года — про эмоции в голове девочки?","Головоломка","Тайна Коко","Вверх","Душа"],
+    ["Как зовут робота-уборщика из мультфильма Pixar 2008 года?","ВАЛЛ-И","Бэймакс","Железный гигант","Р2-Д2"],
+    ["Какая студия создала «Историю игрушек»?","Pixar","DreamWorks","Illumination","Ghibli"],
+    ["Кто сыграл Железного человека в киновселенной Marvel?","Роберт Дауни-младший","Крис Эванс","Крис Хемсворт","Марк Руффало"],
+    ["Как зовут главного героя «Матрицы»?","Нео","Морфеус","Тринити","Смит"]
+  ],
+  "🍕 Еда": [
+    ["Из какой страны происходит рататуй?","Франция","Италия","Испания","Греция"],
+    ["Основной ингредиент японской пасты мисо?","Соевые бобы","Рис","Морские водоросли","Рыба"],
+    ["Какой сыр используют в тирамису?","Маскарпоне","Рикотта","Моцарелла","Пармезан"],
+    ["Какая специя считается самой дорогой в мире?","Шафран","Ваниль","Кардамон","Корица"],
+    ["Из какого злака делают булгур?","Пшеница","Рис","Кукуруза","Ячмень"],
+    ["Что такое «умами»?","Пятый вкус","Японский соус","Вид риса","Блюдо из рыбы"],
+    ["Из какого овоща чаще всего делают корейскую закуску кимчи?","Пекинская капуста","Морковь","Редис","Огурец"],
+    ["Какая страна — родина паэльи?","Испания","Италия","Португалия","Мексика"],
+    ["Что такое тофу?","Соевый творог","Рыбный соус","Рисовая лапша","Водоросли"],
+    ["Откуда, по преданию, родом кофе?","Эфиопия","Бразилия","Колумбия","Вьетнам"]
+  ],
+  "💻 Технологии": [
+    ["Как расшифровывается HTTP?","HyperText Transfer Protocol","High Transfer Text Process","Host Transfer Terminal Protocol","HyperTool Text Package"],
+    ["Кто создал ядро Linux?","Линус Торвальдс","Билл Гейтс","Деннис Ритчи","Ричард Столлман"],
+    ["Какой порт по умолчанию у HTTPS?","443","80","22","8080"],
+    ["Чему равно двоичное 1010 в десятичной системе?","10","12","8","5"],
+    ["Какая структура данных работает по принципу LIFO?","Стек","Очередь","Список","Дерево"],
+    ["Кто создал язык Python?","Гвидо ван Россум","Джеймс Гослинг","Бьёрн Страуструп","Брендан Эйх"],
+    ["Что делает команда ls в Linux?","Показывает содержимое каталога","Удаляет файл","Создаёт папку","Копирует файл"],
+    ["Что означает CSS?","Cascading Style Sheets","Computer Style System","Creative Style Script","Colored Style Sheets"],
+    ["Какая команда Git создаёт ветку и сразу переключается на неё?","git checkout -b","git branch -d","git merge","git push"],
+    ["Что такое API?","Интерфейс для взаимодействия программ","Вид базы данных","Язык разметки","Операционная система"]
+  ]
+};
+const MIX = "🎲 Всё вперемешку", SHAPES = ["▲","◆","●","■"], TIME = 20;
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const medal = i => ["🥇","🥈","🥉"][i] || (i + 1) + ".";
+
+let lobby = null, room = null, role = null;        // role: "h" (ведущий) или "p" (игрок)
+let S = { phase: "home" }, topic = Object.keys(TOPICS)[0], err = "";
+let custom = [];
+try { const c = JSON.parse(localStorage.getItem("quizCustom") || "[]"); if (Array.isArray(c)) custom = c; } catch (e) {}
+const allT = () => { const o = { ...TOPICS }; custom.forEach(c => o[c.t] = c.q); return o; };
+const persist = () => { try { localStorage.setItem("quizCustom", JSON.stringify(custom)); } catch (e) {} };
+let scores = {}, answers = {}, qs = [], cur = null, t0 = 0, dl = 0, myAns = null, myName = "", lastKey = "", timers = [];
+
+// ---------- Отрисовка ----------
+function names() { return room ? room.peers().filter(p => p.presence && p.presence.r === "p").map(p => String(p.presence.n)) : []; }
+function key() { // перерисовываем только при смене экрана (иначе собьётся анимация)
+  const extra = (role === "h" || role === "s") && S.phase === "lobby" ? names().join("|") + topic : "";
+  return [S.phase, S.qi, S.ans, myAns && myAns.i, err, extra].join("~");
+}
+function draw(force) {
+  const k = key(); if (k === lastKey && !force) return; lastKey = k;
+  $("app").innerHTML = view();
+  if (S.phase === "end") podium();
+}
+function view() {
+  const p = S.phase, host = role === "h";
+  if (p === "home") return `<div class="card"><b>Играть по коду</b>
+    <input id="code" inputmode="numeric" maxlength="4" placeholder="Код игры (4 цифры)">
+    <input id="nick" maxlength="14" placeholder="Ваше имя">
+    <button class="main" onclick="joinGame()">Войти</button><div class="small" style="margin-top:8px">${esc(err)}</div></div>
+    <div class="card"><b>Ведущий (общий экран: ТВ или ноутбук)</b>
+    <button class="sec" onclick="hostGame()">Создать игру</button></div>
+    <div class="card"><b>Свой квиз</b><button class="sec" onclick="S={phase:'edit'};draw()">✏️ Создать или удалить квиз</button></div>
+    <div class="card"><b>Проверить в одиночку</b><button class="sec" onclick="soloGame()">🤖 Тест с двумя ботами</button></div>
+    <div class="small" style="margin-top:10px">Вы на адресе: ${esc(location.host || location.href)}<br>Важно: все игроки должны открыть <b>эту же ссылку</b>.</div>
+    ${lobby ? "" : "<div class='small'>⚠ Онлайн-режим недоступен: сервер не отвечает. Убедитесь, что сервер запущен (node server.js) и открыта та же ссылка.</div>"}`;
+  if (p === "edit") return `<div class="card"><b>Новый квиз</b>
+    <input id="qt" placeholder="Название (например, Наша семья)">
+    <textarea id="qb" rows="8" style="width:100%;margin-top:8px;padding:10px;font-size:1rem;border-radius:8px;border:2px solid var(--muted);background:transparent;color:var(--text)" placeholder="По одному вопросу в строке:&#10;Вопрос | Верный ответ | Неверный | Неверный | Неверный"></textarea>
+    <div class="small" id="qerr" style="color:var(--text)">Верный ответ всегда первый, неверных от 1 до 3. Варианты перемешаются сами.</div>
+    <button class="main" onclick="saveQuiz()">💾 Сохранить</button></div>
+    ${custom.map((c, i) => `<div class="card lb"><div><span>${esc(c.t)} (${c.q.length})</span><button onclick="delQuiz(${i})">🗑</button></div></div>`).join("")}
+    <button class="sec" onclick="S={phase:'home'};draw()">← Назад</button>`;
+  if (p === "lobby") {
+    if (!host && role !== "s") return `<div class="big">Вы в игре, ${esc(myName)}!</div><div class="msg">Ждём, пока ведущий начнёт…</div><div class="small">Игроков: ${S.pl ? S.pl.length : 0}</div>`;
+    const pl = names();
+    return (S.code ? `<div class="card"><div class="small" style="color:var(--text)">Код игры — введите его на телефонах</div><div class="code">${S.code}</div></div>` : `<div class="card"><b>🤖 Тестовая игра: вы и два бота</b></div>`) + `
+    <div class="card"><b>Игроки (${pl.length})</b><div class="chips">${pl.map(n => `<span class="chip">${esc(n)}</span>`).join("") || "Пока никого…"}</div></div>
+    <div class="card"><b>Тема</b><div class="topics">${[...Object.keys(allT()), MIX].map(t => `<button class="topic ${t === topic ? "on" : ""}" onclick="topic=this.dataset.t;draw()" data-t="${t}">${t}</button>`).join("")}</div></div>
+    <button class="main" onclick="startGame()" ${pl.length ? "" : "disabled"}>▶ Начать игру</button>`;
+  }
+  const head = `<div class="bar"><span>${S.code ? "Код " + S.code : ""}</span><span>${S.qi + 1} / ${S.total}</span></div>`;
+  if (p === "q") return head + `<div class="card q" style="margin-top:40px">${esc(S.q)}</div><div class="msg">Приготовьтесь…</div>`;
+  if (p === "a") {
+    const btns = S.opts.map((o, i) => `<button class="a a${i}" ${host ? "disabled" : `onclick="answer(${i})"`}>${SHAPES[i]} ${esc(o)}</button>`).join("");
+    if (!host && myAns) return head + `<div class="big">✋ Ответ принят</div><div class="msg">Ждём остальных…</div>`;
+    return head + `<div class="timer"><i id="tbar"></i></div><div class="card q">${esc(S.q)}</div><div class="ans">${btns}</div>` +
+      (host ? `<div class="msg">Ответили: ${S.ans} из ${S.n}</div>` : "");
+  }
+  if (p === "rev") {
+    const board = S.board || [];
+    if (!host) {
+      const i = board.findIndex(r => r.n === myName), r = board[i] || { d: 0, s: 0 };
+      return head + `<div class="big">${r.d > 0 ? "✅ Верно!" : (myAns ? "❌ Неверно" : "⏰ Не успели")}</div>
+        <div class="msg">+${r.d} очков</div><div class="card lb"><div><span>Ваше место</span><b>${medal(i)} из ${board.length}</b></div><div><span>Очки</span><b>${r.s}</b></div></div>` + (role === "s" ? `<div class="card lb">${board.map((x, j) => `<div><span>${medal(j)} ${esc(x.n)}</span><b>${x.s}</b></div>`).join("")}</div><button class="main" onclick="nextQ()">${S.qi + 1 < S.total ? "Дальше →" : "Итоги 🏆"}</button>` : "");
+    }
+    const btns = S.opts.map((o, i) => `<button class="a a${i} ${i === S.ok ? "ok" : "bad"}" disabled>${SHAPES[i]} ${esc(o)}</button>`).join("");
+    return head + `<div class="card q">${esc(S.q)}</div><div class="ans">${btns}</div>
+      <div class="card lb" style="margin-top:14px"><b>Таблица лидеров</b>${board.slice(0, 6).map((r, i) => `<div><span>${medal(i)} ${esc(r.n)}</span><span>${r.d ? "+" + r.d + " " : ""}<b>${r.s}</b></span></div>`).join("")}</div>
+      <button class="main" onclick="nextQ()">${S.qi + 1 < S.total ? "Дальше →" : "Итоги 🏆"}</button>`;
+  }
+  if (p === "end") {
+    const i = (S.board || []).findIndex(r => r.n === myName);
+    return `<h1>🏆 Победители</h1><div class="pod" id="pod"></div>` +
+      (!host && i >= 0 ? `<div class="big" id="mine" style="opacity:0;transition:opacity 1s">Ваше место: ${medal(i)}</div>` : "") +
+      ((host || role === "s") ? `<button class="main" onclick="location.reload()">🔁 Новая игра</button>` : "");
+  }
+  return "";
+}
+
+// Подиум как в Kahoot: сначала 3-е место, потом 2-е, потом 1-е
+function podium() {
+  const b = (S.board || []).slice(0, 3);
+  $("pod").innerHTML = [1, 0, 2].filter(i => b[i]).map(i =>
+    `<div class="col c${i + 1}" id="c${i}"><b>${esc(b[i].n)}<br>${b[i].s}</b><div>${medal(i)}</div></div>`).join("");
+  [2, 1, 0].filter(i => b[i]).forEach((i, k) => timers.push(setTimeout(() => {
+    const el = $("c" + i); if (el) el.classList.add("show");
+  }, 1000 + k * 3000)));
+  timers.push(setTimeout(() => { const m = $("mine"); if (m) m.style.opacity = 1; }, 1000 + 3 * 3000));
+}
+
+// ---------- Таймер на экране ответа ----------
+setInterval(() => {
+  const bar = $("tbar"); if (!bar || S.phase !== "a") return;
+  bar.style.width = Math.max(0, (dl - Date.now()) / (TIME * 10)) + "%";
+}, 200);
+
+// ---------- Ведущий ----------
+async function hostGame() {
+  if (!lobby) return;
+  const code = String(Math.floor(1000 + Math.random() * 9000));
+  try { room = await lobby.join("g" + code); } catch (e) { err = "Не удалось создать комнату"; draw(true); return; }
+  role = "h"; S = { phase: "lobby", code, qi: 0, total: 0 };
+  room.presence({ r: "h" });
+  room.on("ans", onAns);
+  room.onPeers(() => draw());
+  setInterval(send, 1000);
+  send(true);
+}
+function send(force) {
+  if (role !== "h" && role !== "s") return;
+  S.left = S.phase === "a" ? Math.max(0, TIME - (Date.now() - t0) / 1000) : 0;
+  S.pl = names(); S.n = S.pl.length;
+  if (role === "h") room.emit("st", S);
+  if (role === "s") dl = Date.now() + S.left * 1000;
+  draw(force);
+}
+function startGame() {
+  const pool = topic === MIX ? Object.values(allT()).flat() : allT()[topic];
+  qs = shuffle(pool).slice(0, topic === MIX ? 10 : pool.length);
+  scores = {}; names().forEach(n => scores[n] = 0);
+  S.total = qs.length; S.qi = -1; nextQ();
+}
+function nextQ() {
+  S.qi++; if (S.qi >= S.total) { S.phase = "end"; send(); return; }
+  if (role === "s") myAns = null;
+  const [q, right, ...wrong] = qs[S.qi];
+  cur = { opts: shuffle([right, ...wrong]), right };
+  answers = {}; S.q = q; S.ans = 0; S.board = null; S.opts = null; S.phase = "q"; send();
+  setTimeout(() => { // варианты появляются через 3 секунды после вопроса
+    S.phase = "a"; S.opts = cur.opts; t0 = Date.now(); send();
+    if (role === "s") ["🤖 Аня", "🤖 Игорь"].forEach(b => setTimeout(() => onAns({ peer: b, data: { qi: S.qi, i: Math.random() < .6 ? cur.opts.indexOf(cur.right) : Math.floor(Math.random() * 4) } }), 2000 + Math.random() * 12000));
+    const iv = setInterval(() => {
+      if (S.phase !== "a" || S.qi !== cur.qi0) { clearInterval(iv); return; }
+      if ((Date.now() - t0) / 1000 >= TIME || Object.keys(answers).length >= names().length) { clearInterval(iv); reveal(); }
+    }, 250);
+  }, 3000);
+  cur.qi0 = S.qi;
+}
+function onAns(m) {
+  if (S.phase !== "a" || !m.data || m.data.qi !== S.qi) return;
+  const p = room.peers().find(x => x.peer === m.peer); if (!p || !p.presence.n) return;
+  const n = String(p.presence.n); if (answers[n]) return;
+  answers[n] = { i: m.data.i, left: Math.max(0, TIME - (Date.now() - t0) / 1000) };
+  S.ans = Object.keys(answers).length; send();
+}
+function reveal() {
+  const ok = cur.opts.indexOf(cur.right), d = {};
+  names().forEach(n => {
+    const a = answers[n]; d[n] = a && a.i === ok ? Math.round(500 + 500 * a.left / TIME) : 0;
+    scores[n] = (scores[n] || 0) + d[n];
+  });
+  S.board = Object.keys(d).map(n => ({ n, s: scores[n], d: d[n] })).sort((a, b) => b.s - a.s);
+  S.ok = ok; S.phase = "rev"; send();
+}
+
+// ---------- Тест в одиночку: игра без сети, с ботами ----------
+function soloGame() {
+  const bots = ["🤖 Аня", "🤖 Игорь"]; myName = "Вы";
+  room = { peers: () => [{ peer: "me", presence: { r: "p", n: myName } }, ...bots.map(b => ({ peer: b, presence: { r: "p", n: b } }))], emit() {}, presence() {}, on() {}, onPeers() {} };
+  role = "s"; S = { phase: "lobby", qi: 0, total: 0 };
+  setInterval(send, 1000); send(true);
+}
+
+// ---------- Свои квизы ----------
+function saveQuiz() {
+  const t = $("qt").value.trim(), lines = $("qb").value.split("\n").map(l => l.trim()).filter(Boolean);
+  const q = lines.map(l => l.split("|").map(x => x.trim())).filter(a => a.length >= 3 && a.length <= 5 && a.every(Boolean));
+  if (!t || !q.length || q.length !== lines.length) { $("qerr").textContent = "Нужны название и вопросы в формате: вопрос | верный | неверный | ... (3–5 частей)"; return; }
+  custom.push({ t: "✏️ " + t, q }); persist(); S = { phase: "home" }; draw();
+}
+function delQuiz(i) { custom.splice(i, 1); persist(); draw(true); }
+
+// ---------- Игрок ----------
+async function joinGame() {
+  const code = $("code").value.trim(), n = $("nick").value.trim();
+  if (!lobby) return; if (!/^\d{4}$/.test(code) || !n) { err = "Введите код (4 цифры) и имя"; draw(true); return; }
+  err = "Подключаемся…"; draw(true);
+  try { room = await lobby.join("g" + code); } catch (e) { err = "Не удалось подключиться к серверу. Проверьте ссылку."; draw(true); return; }
+  myName = n; let got = false;
+  room.on("st", m => {
+    if (role === "h") return; got = true; S = m.data; dl = Date.now() + (S.left || 0) * 1000;
+    if (S.phase === "q" || S.phase === "lobby") myAns = null;
+    draw();
+  });
+  await sleep(1200);
+  if (names().includes(n)) { err = "Такое имя уже занято"; await room.leave(); room = null; draw(true); return; }
+  role = "p"; room.presence({ r: "p", n });
+  // ждём сигнал от ведущего (ведущий рассылает состояние каждую секунду)
+  for (let i = 0; i < 15 && !got; i++) await sleep(500);
+  if (!got) { err = "Игра с таким кодом не найдена. Проверьте код и что ведущий создал игру по ЭТОЙ же ссылке."; role = null; await room.leave(); room = null; draw(true); }
+}
+function answer(i) {
+  if (myAns) return; myAns = { i };
+  if (role === "s") onAns({ peer: "me", data: { qi: S.qi, i } }); else room.emit("ans", { qi: S.qi, i });
+  draw(true);
+}
+
+// ---------- Связь с сервером (server.js) ----------
+// Объект ведёт себя как «комната»: peers(), presence(), emit(), on(), onPeers(), leave()
+function connect(code) {
+  return new Promise((resolve, reject) => {
+    const id = Math.random().toString(36).slice(2, 12), tok = Math.random().toString(36).slice(2) + Date.now().toString(36);
+    const handlers = {}, peerCbs = []; let peers = [];
+    const es = new EventSource(`/events?room=${code}&id=${id}&tok=${tok}`);
+    let opened = false;
+    const timer = setTimeout(() => { if (!opened) { es.close(); reject(new Error("timeout")); } }, 8000);
+    es.onopen = () => {
+      if (opened) return;
+      opened = true; clearTimeout(timer);
+      resolve({
+        peers: () => peers,
+        presence: p => post({ type: "presence", data: p }),
+        emit: (topic, data) => post({ type: "emit", topic, data }),
+        on: (topic, f) => (handlers[topic] = handlers[topic] || []).push(f),
+        onPeers: f => peerCbs.push(f),
+        leave: async () => es.close()
+      });
+    };
+    es.onerror = () => { if (!opened) { clearTimeout(timer); es.close(); reject(new Error("conn")); } };
+    es.addEventListener("peers", e => { peers = JSON.parse(e.data).filter(p => p.peer !== id); peerCbs.forEach(f => f()); });
+    es.addEventListener("msg", e => { const m = JSON.parse(e.data); (handlers[m.topic] || []).forEach(f => f(m)); });
+    const post = b => fetch("/send", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ room: code, id, tok, ...b }) }).catch(() => {});
+  });
+}
+lobby = { join: async code => connect(code) };
+draw(true);
+</script>
+</body>
+</html>
